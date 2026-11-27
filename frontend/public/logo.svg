@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="pinGrad" x1="6" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3862F8" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="routeGrad" x1="4" y1="20" x2="44" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#3862F8" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1D4ED8" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- Route / Tracking Path Orbit -->
+  <path d="M 8 36 C 8 24, 20 10, 36 14 C 42 16, 44 24, 38 30 C 32 36, 16 38, 12 42" 
+        stroke="url(#routeGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 0" opacity="0.85"/>
+
+  <!-- GPS Waypoint Dots -->
+  <circle cx="10" cy="38" r="2" fill="#10B981" />
+  <circle cx="39" cy="20" r="2.5" fill="#3862F8" />
+
+  <!-- Main Location Pin with Shadow -->
+  <g filter="url(#shadow)">
+    <path d="M24 4 C15.16 4 8 11.16 8 20 C8 30.5 22.1 43.1 22.7 43.6 C23.5 44.3 24.5 44.3 25.3 43.6 C25.9 43.1 40 30.5 40 20 C40 11.16 32.84 4 24 4 Z" 
+          fill="url(#pinGrad)" />
+  </g>
+
+  <!-- Inner Radar / Fleet Core -->
+  <circle cx="24" cy="19" r="7" fill="#FFFFFF" />
+  <circle cx="24" cy="19" r="4.2" fill="#10B981" />
+
+  <!-- Pulse Ring -->
+  <circle cx="24" cy="19" r="9" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.5" stroke-dasharray="2 2" />
+</svg>
+
