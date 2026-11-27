@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.database.session import get_db
-from app.models.fleet import Vehicle, Ward, DutyAssignment
+from app.models.fleet import Vehicle, Ward, DutyAssignment, Trip
 from app.models.user import User
 from app.schemas.fleet import VehicleCreate, VehicleUpdate, VehicleOut
 from app.api.deps import get_current_active_user
@@ -41,10 +41,16 @@ def get_vehicles(
         )
     
     vehicles = query.order_by(Vehicle.id.desc()).all()
+    km_by_veh = dict(
+        db.query(Trip.vehicle_id, func.sum(Trip.distance_km))
+        .group_by(Trip.vehicle_id)
+        .all()
+    )
     results = []
     for v in vehicles:
         ward_name = v.ward.ward_name if v.ward else None
         driver_name = v.active_driver.full_name if v.active_driver else None
+        km_moved = round(float(km_by_veh.get(v.id, 0.0) or 0.0), 1)
         results.append(
             VehicleOut(
                 id=v.id,
@@ -58,6 +64,7 @@ def get_vehicles(
                 active_driver_id=v.active_driver_id,
                 active_driver_name=driver_name,
                 ward_name=ward_name,
+                total_km_moved=km_moved,
                 created_at=v.created_at,
                 updated_at=v.updated_at,
             )

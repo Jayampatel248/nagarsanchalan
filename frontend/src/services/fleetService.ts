@@ -12,6 +12,7 @@ export interface Vehicle {
   active_driver_id?: number;
   active_driver_name?: string;
   ward_name?: string;
+  total_km_moved?: number;
   created_at: string;
   updated_at: string;
 }

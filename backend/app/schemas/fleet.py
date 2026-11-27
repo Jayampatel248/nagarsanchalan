@@ -97,6 +97,7 @@ class VehicleOut(VehicleBase):
     active_driver_id: Optional[int] = None
     active_driver_name: Optional[str] = None
     ward_name: Optional[str] = None
+    total_km_moved: Optional[float] = 0.0
     created_at: datetime
     updated_at: datetime
 

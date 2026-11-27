@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
-import { Fuel, Plus, AlertTriangle, ShieldCheck, Search, AlertCircle } from 'lucide-react';
+import { Fuel, Plus, AlertTriangle, ShieldCheck, Search, AlertCircle, Navigation } from 'lucide-react';
 import { operationsService, FuelRecord } from '../services/operationsService';
 import { fleetService, Vehicle } from '../services/fleetService';
 
@@ -18,8 +18,8 @@ export const FuelManagementPage: React.FC = () => {
   const [fuelDate, setFuelDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [fuelType, setFuelType] = useState<string>('Diesel');
   const [liters, setLiters] = useState<string>('40.0');
+  const [costPerUnit, setCostPerUnit] = useState<string>('95.0');
   const [cost, setCost] = useState<string>('3800.0');
-  const [odometer, setOdometer] = useState<string>('15000');
   const [receiptNo, setReceiptNo] = useState<string>('');
   const [pumpName] = useState<string>('AMC Municipal Fuel Depot, Anand');
   const [formError, setFormError] = useState<string>('');
@@ -53,17 +53,44 @@ export const FuelManagementPage: React.FC = () => {
     setFuelDate(new Date().toISOString().split('T')[0]);
     setFuelType('Diesel');
     setLiters('40.0');
+    setCostPerUnit('95.0');
     setCost('3800.0');
-    setOdometer('25000');
     setReceiptNo('');
     setFormError('');
     setShowModal(true);
   };
 
+  const handleLitersChange = (val: string) => {
+    setLiters(val);
+    const l = parseFloat(val);
+    const cpu = parseFloat(costPerUnit);
+    if (!isNaN(l) && !isNaN(cpu) && l > 0 && cpu > 0) {
+      setCost((l * cpu).toFixed(2));
+    }
+  };
+
+  const handleCostPerUnitChange = (val: string) => {
+    setCostPerUnit(val);
+    const cpu = parseFloat(val);
+    const l = parseFloat(liters);
+    if (!isNaN(l) && !isNaN(cpu) && l > 0 && cpu > 0) {
+      setCost((l * cpu).toFixed(2));
+    }
+  };
+
+  const handleCostChange = (val: string) => {
+    setCost(val);
+    const c = parseFloat(val);
+    const l = parseFloat(liters);
+    if (!isNaN(l) && !isNaN(c) && l > 0 && c > 0) {
+      setCostPerUnit((c / l).toFixed(2));
+    }
+  };
+
   const handleCreateFuel = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (!vehicleId || !liters || !cost || !odometer) {
+    if (!vehicleId || !liters || !cost) {
       setFormError('All fields marked * are required.');
       return;
     }
@@ -76,7 +103,6 @@ export const FuelManagementPage: React.FC = () => {
         fuel_type: fuelType,
         liters_or_kg: parseFloat(liters),
         cost_inr: parseFloat(cost),
-        odometer_km: parseFloat(odometer),
         receipt_number: receiptNo.trim() || undefined,
         petrol_pump_name: pumpName,
       });
@@ -111,7 +137,7 @@ export const FuelManagementPage: React.FC = () => {
             Municipal Fuel Management & Audit
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Fuel refill logs, odometer reading verification, and transparent anomaly detection for Anand Municipal Corporation.
+            Fuel refill logs, cost per unit tracking, and transparent anomaly detection for Anand Municipal Corporation.
           </p>
         </div>
 
@@ -121,7 +147,7 @@ export const FuelManagementPage: React.FC = () => {
       </div>
 
       {/* Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Refill Volume</span>
           <span className="text-2xl font-black text-slate-900 mt-1 block">{totalFuelLiters.toFixed(1)} L</span>
@@ -129,12 +155,6 @@ export const FuelManagementPage: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Fuel Expenditure</span>
           <span className="text-2xl font-black text-brand-700 mt-1 block">₹{totalFuelCost.toLocaleString('en-IN')}</span>
-        </div>
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Avg Cost / Unit</span>
-          <span className="text-2xl font-black text-slate-800 mt-1 block">
-            ₹{(totalFuelCost / Math.max(1, totalFuelLiters)).toFixed(2)}
-          </span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Flagged Anomalies</span>
@@ -191,8 +211,8 @@ export const FuelManagementPage: React.FC = () => {
                   <th className="py-3 px-4">Vehicle</th>
                   <th className="py-3 px-4">Fuel & Quantity</th>
                   <th className="py-3 px-4">Cost (INR)</th>
-                  <th className="py-3 px-4">Rate / Unit</th>
-                  <th className="py-3 px-4">Odometer</th>
+                  <th className="py-3 px-4">Cost / Unit</th>
+                  <th className="py-3 px-4">Total KM Moved</th>
                   <th className="py-3 px-4">Audit Status</th>
                 </tr>
               </thead>
@@ -215,8 +235,13 @@ export const FuelManagementPage: React.FC = () => {
                     <td className="py-3 px-4 text-xs text-slate-600 font-mono">
                       ₹{r.cost_per_unit}/unit
                     </td>
-                    <td className="py-3 px-4 text-xs font-mono text-slate-700">
-                      {r.odometer_km.toLocaleString()} km
+                    <td className="py-3 px-4 text-xs font-mono font-bold text-slate-800">
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <Navigation className="w-3 h-3 text-emerald-600" />
+                        {r.total_km_moved != null
+                          ? `${r.total_km_moved} km`
+                          : `${vehicles.find((v) => v.id === r.vehicle_id)?.total_km_moved ?? 0} km`}
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       {r.is_anomaly ? (
@@ -245,7 +270,7 @@ export const FuelManagementPage: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
             <h3 className="text-lg font-bold text-slate-900 mb-1">Log Fuel Refill</h3>
             <p className="text-xs text-slate-500 mb-4">
-              Enter fuel dispenser volume, price, and current odometer reading.
+              Enter fuel dispenser volume, cost / unit rate, and total invoice cost.
             </p>
 
             {formError && (
@@ -272,6 +297,31 @@ export const FuelManagementPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+
+                {/* Total Number of KM Moved from municipal dashboard */}
+                {(() => {
+                  const selVeh = vehicles.find((v) => String(v.id) === vehicleId);
+                  return (
+                    <div className="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                          <Navigation className="w-3.5 h-3.5" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                            Total Number of KM Moved
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            GPS telemetry distance from vehicle dashboard
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-sm font-black font-mono text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-xs">
+                        {selVeh?.total_km_moved != null ? selVeh.total_km_moved : 0} km
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -314,22 +364,23 @@ export const FuelManagementPage: React.FC = () => {
                     type="number"
                     step="0.1"
                     value={liters}
-                    onChange={(e) => setLiters(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
+                    onChange={(e) => handleLitersChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono"
                     required
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Total Cost (₹ INR) *
+                    Cost / Unit (₹ Rate) *
                   </label>
                   <input
                     type="number"
-                    step="1"
-                    value={cost}
-                    onChange={(e) => setCost(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
+                    step="0.01"
+                    placeholder="e.g. 95.00"
+                    value={costPerUnit}
+                    onChange={(e) => handleCostPerUnitChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono"
                     required
                   />
                 </div>
@@ -338,13 +389,14 @@ export const FuelManagementPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Odometer (KM) *
+                    Total Cost (₹ INR) *
                   </label>
                   <input
                     type="number"
-                    value={odometer}
-                    onChange={(e) => setOdometer(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono"
+                    step="1"
+                    value={cost}
+                    onChange={(e) => handleCostChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-800"
                     required
                   />
                 </div>

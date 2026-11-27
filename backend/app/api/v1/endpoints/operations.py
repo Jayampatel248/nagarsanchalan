@@ -39,10 +39,16 @@ def get_fuel_records(
         query = query.filter(FuelRecord.is_anomaly == True)
 
     records = query.order_by(FuelRecord.fuel_date.desc(), FuelRecord.id.desc()).all()
+    km_by_veh = dict(
+        db.query(Trip.vehicle_id, func.sum(Trip.distance_km))
+        .group_by(Trip.vehicle_id)
+        .all()
+    )
     results = []
     for r in records:
         v = r.vehicle
         d = r.driver
+        km_moved = round(float(km_by_veh.get(r.vehicle_id, 0.0) or 0.0), 1)
         results.append(
             FuelRecordOut(
                 id=r.id,
@@ -53,6 +59,7 @@ def get_fuel_records(
                 liters_or_kg=r.liters_or_kg,
                 cost_inr=r.cost_inr,
                 cost_per_unit=r.cost_per_unit,
+                total_km_moved=km_moved,
                 odometer_km=r.odometer_km,
                 receipt_number=r.receipt_number,
                 petrol_pump_name=r.petrol_pump_name,
@@ -102,11 +109,12 @@ def create_fuel_record(
         is_anomaly = True
         anomaly_reasons.append(f"High volume: {payload.liters_or_kg}L exceeds standard single tank refill.")
 
-    # Check previous odometer
-    prev = db.query(FuelRecord).filter(FuelRecord.vehicle_id == vehicle.id).order_by(FuelRecord.fuel_date.desc(), FuelRecord.id.desc()).first()
-    if prev and payload.odometer_km < prev.odometer_km:
-        is_anomaly = True
-        anomaly_reasons.append(f"Odometer rollback: {payload.odometer_km} km is less than previous {prev.odometer_km} km.")
+    # Check previous odometer if provided
+    if payload.odometer_km and payload.odometer_km > 0:
+        prev = db.query(FuelRecord).filter(FuelRecord.vehicle_id == vehicle.id).order_by(FuelRecord.fuel_date.desc(), FuelRecord.id.desc()).first()
+        if prev and prev.odometer_km and payload.odometer_km < prev.odometer_km:
+            is_anomaly = True
+            anomaly_reasons.append(f"Odometer rollback: {payload.odometer_km} km is less than previous {prev.odometer_km} km.")
 
     rec = FuelRecord(
         vehicle_id=payload.vehicle_id,
@@ -114,9 +122,9 @@ def create_fuel_record(
         fuel_date=payload.fuel_date,
         fuel_type=payload.fuel_type or vehicle.fuel_type or "Diesel",
         liters_or_kg=payload.liters_or_kg,
-        cost_inr=payload.cost_inr,
+        cost_inr=payload.cost_inr, 
         cost_per_unit=cost_per_unit,
-        odometer_km=payload.odometer_km,
+        odometer_km=payload.odometer_km or 0.0,
         receipt_number=payload.receipt_number,
         petrol_pump_name=payload.petrol_pump_name,
         notes=payload.notes,
@@ -128,6 +136,7 @@ def create_fuel_record(
     db.commit()
     db.refresh(rec)
 
+    km_moved = round(float(db.query(func.sum(Trip.distance_km)).filter(Trip.vehicle_id == rec.vehicle_id).scalar() or 0.0), 1)
     return FuelRecordOut(
         id=rec.id,
         vehicle_id=rec.vehicle_id,
@@ -137,6 +146,7 @@ def create_fuel_record(
         liters_or_kg=rec.liters_or_kg,
         cost_inr=rec.cost_inr,
         cost_per_unit=rec.cost_per_unit,
+        total_km_moved=km_moved,
         odometer_km=rec.odometer_km,
         receipt_number=rec.receipt_number,
         petrol_pump_name=rec.petrol_pump_name,

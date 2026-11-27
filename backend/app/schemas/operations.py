@@ -11,7 +11,7 @@ class FuelRecordBase(BaseModel):
     fuel_type: Optional[str] = "Diesel"
     liters_or_kg: float
     cost_inr: float
-    odometer_km: float
+    odometer_km: Optional[float] = 0.0
     receipt_number: Optional[str] = None
     petrol_pump_name: Optional[str] = "AMC Municipal Fuel Depot, Anand"
     notes: Optional[str] = None
@@ -24,6 +24,7 @@ class FuelRecordCreate(FuelRecordBase):
 class FuelRecordOut(FuelRecordBase):
     id: int
     cost_per_unit: float
+    total_km_moved: Optional[float] = 0.0
     is_anomaly: bool = False
     anomaly_reason: Optional[str] = None
     vehicle_reg: Optional[str] = None

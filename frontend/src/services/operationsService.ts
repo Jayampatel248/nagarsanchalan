@@ -11,7 +11,8 @@ export interface FuelRecord {
   liters_or_kg: number;
   cost_inr: number;
   cost_per_unit: number;
-  odometer_km: number;
+  total_km_moved?: number;
+  odometer_km?: number;
   receipt_number?: string;
   petrol_pump_name?: string;
   notes?: string;
@@ -27,7 +28,7 @@ export interface MaintenanceRecord {
   vehicle_reg?: string;
   service_type: string;
   service_date: string;
-  odometer_km: number;
+  odometer_km?: number;
   cost_inr: number;
   service_center: string;
   next_service_date?: string;
